@@ -1,0 +1,33 @@
+<section class="card" id="eval_panel">
+<h2>训练结果比较</h2>
+<p>可跨工作集选择多个保存点、rank 或 LoRA 强度。一键按相同提示词与种子生成，保存逐图评分、完整相似度矩阵和图片。服装绑定是目标，不测试换衣。</p>
+<p><a href="/help/evaluation" target="_blank">评分说明、模型下载与使用文档</a></p>
+<div class="row"><label>方式 <select id="ev_mode" onchange="evalMode()"><option value="generate">生成并评分</option><option value="existing">仅评分已有图片目录</option></select></label>
+<button class="ghost" onclick="evalInit(true)">刷新候选和报告</button></div>
+<details><summary>从当前 workspace 的全部训练结果中多选</summary><div id="ev_catalog">尚未加载</div><button onclick="evalAddSelected()">加入勾选的模型</button></details>
+<div class="row"><input id="ev_manual" size="65" placeholder="其他工作集的 LoRA 完整路径；已有图片模式填写图片目录"><button class="ghost" onclick="evalAddManual()">添加比较对象</button></div>
+<div style="overflow:auto"><table><thead><tr><th>候选名称 / 本机路径</th><th>触发词</th><th>强度</th><th>ComfyUI 中的 LoRA 名称（含子目录）</th><th></th></tr></thead><tbody id="ev_candidates"></tbody></table></div>
+<p class="muted">远程 ComfyUI 必须能找到同一份 LoRA。程序不复制或覆盖远端模型；同名文件请使用不同子目录名。已有图片模式忽略触发词、强度和远程名称。</p>
+<label>参考图片或目录（每行一个，可跨目录；目录仅读取直接包含的图片）<textarea id="ev_refpaths" rows="2" placeholder="例如 D:\workspace\dataset_example\15_mychar_face"></textarea></label>
+<button class="ghost" onclick="evalLoadRefs()">载入参考图片供选择</button> <button class="ghost" onclick="evalSelectRefs(true)">全选</button> <button class="ghost" onclick="evalSelectRefs(false)">全不选</button>
+<div id="ev_refs" style="display:flex;flex-wrap:wrap;gap:8px;max-height:320px;overflow:auto"></div>
+<p class="muted">请只选同一个人物，兼顾不同角度。完全相同的文件自动去重；同一原图的全身图和脸部裁剪请只选一个。测试参考组最好未参与训练。</p>
+<div id="ev_generation">
+<label>测试提示词（每行一个；{trigger} 自动替换为候选自己的触发词；默认 8 组 × 3 个种子）<textarea id="ev_prompts" rows="5"></textarea></label>
+<div class="row"><label>种子（逗号分隔） <input id="ev_seeds" value="42,123,456" size="22"></label><label>步数 <input id="ev_steps" type="number" value="8" min="1" style="width:65px"></label><label>宽 <input id="ev_width" type="number" value="1024" step="16" style="width:80px"></label><label>高 <input id="ev_height" type="number" value="1024" step="16" style="width:80px"></label></div>
+<details><summary>出图模型及自定义工作流</summary>
+<p>使用本页上方 ComfyUI 地址。默认 Z-Image-Turbo、CFG 1、res_multistep、simple、shift 3；自定义工作流须使用说明中的 API 格式占位符。</p>
+<label>UNET <input id="ev_unet" value="z_image_turbo_bf16.safetensors" size="44"></label><br>
+<label>文本编码器 <input id="ev_clip" value="qwen_3_4b.safetensors" size="44"></label><br>
+<label>VAE <input id="ev_vae" value="ae.safetensors" size="44"></label><br>
+<label>自定义 API JSON 路径（留空用内置） <input id="ev_workflow" size="65"></label>
+</details></div>
+<p><label><input id="ev_face" type="checkbox" checked> 人脸相似度</label>　<label><input id="ev_musiq" type="checkbox"> MUSIQ 整体画质</label>　<label><input id="ev_clipiqa" type="checkbox"> CLIP-IQA 感知质量</label></p>
+<div id="ev_resources" class="muted"></div>
+<p class="muted">MUSIQ（KonIQ）通常约 0–100；CLIP-IQA 为 0–1，均以高为好。它们不是油腻度、人物相似度或真实性概率。不合并成总分，不自动判定过拟合。评分在 CPU 上运行，不会自动下载模型。</p>
+<button id="ev_start" onclick="evalStart()">一键比较（加入队列并开始）</button> <span id="ev_message"></span>
+<p class="muted">报告保存到当前工作集的 .project/evaluations；执行中切换工作集不会改变任务归属。停止队列会停止本地后续执行，已经提交到 ComfyUI 的任务须在 ComfyUI 查看/停止。</p>
+<hr><label>历史报告 <select id="ev_runs" onchange="evalLoadReport()"></select></label><button class="ghost" onclick="evalRefreshRuns()">刷新</button>
+<div id="ev_report"></div>
+</section>
+<dialog id="ev_dialog" style="width:min(1150px,94vw);max-height:92vh;overflow:auto"><button onclick="document.getElementById('ev_dialog').close()">关闭</button><div id="ev_pair"></div></dialog>

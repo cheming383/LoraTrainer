@@ -1,0 +1,14 @@
+<dialog id="promptDialog" style="background:#18202e;color:inherit;border:1px solid #667085;border-radius:10px;width:min(850px,90vw);max-height:90vh;overflow:auto">
+<h2>设置打标提示词</h2>
+<p class="muted">保存在当前工作集内，可导出到其他设备。保存并使用后影响新任务，已排队任务保留原提示词。修改提示不自动重打已有图片。</p>
+<div class="row"><label>提示词组 <select id="pp_list" onchange="chooseCaptionPrompt()"></select></label>
+<button class="ghost" onclick="newCaptionPrompt()">新增副本</button><button class="ghost" onclick="deleteCaptionPrompt()">删除此组</button></div>
+<p><label>组名 <input id="pp_name" maxlength="100" style="width:70%"></label></p>
+<label>通用系统提示（所有图片使用）<textarea id="pp_system" rows="9" maxlength="4000" style="width:100%;box-sizing:border-box"></textarea></label>
+<label>脸部追加提示（仅脸部图，可留空）<textarea id="pp_face" rows="4" maxlength="4000" style="width:100%;box-sizing:border-box"></textarea></label>
+<label>单图请求（人物代号变量：{trigger}）<textarea id="pp_user" rows="2" maxlength="4000" style="width:100%;box-sizing:border-box"></textarea></label>
+<p class="muted">默认组只读，可新增副本后修改。仍须输出 pose、clothing、scene、light、gaze、expression 六字段，每项包含 cn/en；格式不正确会失败。此设置仅用于视觉打标，不改变翻译及审查模型提示词。</p>
+<div class="row"><button onclick="saveCaptionPrompt()">保存并使用</button><button class="ghost" onclick="exportCaptionPrompts()">导出全部组 JSON</button>
+<label class="ghost">导入 JSON <input type="file" id="pp_import" accept=".json,application/json" onchange="importCaptionPrompts(this)" style="max-width:200px"></label>
+<button class="ghost" onclick="closeCaptionPrompts()">关闭</button></div><p id="pp_status" role="status"></p>
+</dialog>

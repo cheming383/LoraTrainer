@@ -1,0 +1,37 @@
+# AI 审查配置（可直接改，改完即生效；会被 GUI 读取）
+bind_outfit: true   # true=服装绑定人物（服装词建议删）；false=可换装（服装词保留当控制词）
+
+# AI 审查 system prompt：{bind_rule} 按 bind_outfit 自动填入对应规则
+ai_system_prompt: >-
+  你是 LoRA 人物数据集审计员。只看本张的 caption 文本，逐条输出 JSON 数组，每条 {"term": "词",
+  "action": "delete|keep", "reason": "一句话理由"}。
+  {bind_rule}
+  姿态动作、景别、正视镜头、表情、背景地点、光线时间类词一律 keep。
+  只输出 JSON 数组，无其他文字。
+
+bind_rule_on: >-
+  绑定模式 ON：人物身份与约定服装视为一体。独立罗列的固定外貌、服装颜色款式清单可建议省略，
+  但抓衣襟、拉衣袖、扶眼镜等动作及对象必须保留，不能因出现服装配饰名词而删除动作。
+  嘴唇闭合、嘴微张、露齿、闭眼、微笑等可见状态必须保留；不能把脸部名词视为噪声。
+  不确定或语义冲突只提示人工配图核对，不凭关键词猜测图片内容。合并器不执行这些删词建议。
+bind_rule_off: >-
+  绑定模式 OFF：保留可见服装描述、动作及动作对象。保留嘴部状态、眼睛状态、视线和表情。
+  不做“牙齿/嘴唇/鼻子”等词语的一刀切删除。只提示文本中的明显重复或矛盾，待人工配图确认。
+
+# 矛盾审查互斥组（同组同现即矛盾，可自行加行）
+mutual_exclusion:
+  - ["长发", "短发", "光头"]
+  - ["long hair", "short hair", "bald"]
+  - ["闭着眼睛", "看着镜头"]
+  - ["eyes closed", "looking at the viewer"]
+  - ["室内", "户外"]
+  - ["indoors", "outdoors"]
+  - ["白天", "夜晚"]
+  - ["daytime", "night"]
+
+# 文字提及率提示，不能代表图片中的服装出现率，也不能用来自动删除
+outlier_ratio: 0.2
+
+# 性别词（与人脸 genderage 属性对撞用）
+gender_words_female: ["female", "woman", "girl", "女", "女性", "女孩", "姑娘"]
+gender_words_male: ["male", "man", "boy", "男", "男性", "男孩"]

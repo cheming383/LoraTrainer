@@ -1,0 +1,41 @@
+# 服装词表 v1（静态文件：只做提示用，不会自动更新、不自动改 caption）
+# 格式：英文 | 中文，# 开头为注释。手工加词直接往下续。
+# 命中 = caption 里出现该词 → 审查列表标黄，删不删由人定。
+sweater | 毛衣
+turtleneck | 高领
+turtleneck sweater | 高领毛衣
+shirt | 衬衫
+plaid shirt | 格纹衬衫
+plaid | 格纹
+skirt | 裙子
+denim skirt | 牛仔裙
+pleated skirt | 百褶裙
+shorts | 短裤
+pants | 裤子
+tank top | 背心
+cardigan | 开衫
+coat | 外套
+jacket | 夹克
+dress | 连衣裙
+pantyhose | 连裤袜
+tights | 打底袜
+socks | 袜子
+sneakers | 运动鞋
+boots | 靴子
+belt | 腰带
+scarf | 围巾
+hat | 帽子
+bucket hat | 渔夫帽
+beanie | 毛线帽
+backpack | 背包
+bag | 包
+handbag | 手提包
+earrings | 耳环
+jewelry | 首饰
+necklace | 项链
+ring | 戒指
+glasses | 眼镜
+sunglasses | 墨镜
+long hair | 长发
+twintails | 双马尾
+ponytail | 马尾

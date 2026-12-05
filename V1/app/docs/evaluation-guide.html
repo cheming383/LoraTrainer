@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>人物 LoRA 结果比较与评分说明</title>
+<style>body{font:16px/1.8 system-ui,"Microsoft YaHei",sans-serif;color:#233045;background:#f4f6fa;margin:0}main{max-width:1080px;margin:auto;padding:28px}section{background:white;border:1px solid #dce2eb;border-radius:12px;padding:24px;margin:20px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #dce2eb;padding:10px;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef2f7;padding:14px}code{overflow-wrap:anywhere}a{color:#175ec3}.note{border-left:4px solid #bd7616;padding:12px;background:#fff8e9}</style>
+<main><h1>人物 LoRA：生成、评分与完整矩阵</h1><p><a href="/">返回训练台</a> · <a href="/help/training">训练参数说明</a> · 更新：2026-11-06</p>
+<section><h2>先理解评分的含义</h2><p>身份相似度、画质、真实感和过拟合是不同问题。本工具不把它们混成一个总分，不给“真实性概率”“油腻度”或“过拟合百分比”。若训练目标明确包含服装绑定，应把同套服装的复现纳入人工评估。</p>
+<table><tr><th>评分</th><th>具体测量什么</th><th>数值如何理解</th><th>不能证明什么</th></tr>
+<tr><td>人脸余弦相似度</td><td>InsightFace buffalo_l / w600k_r50 提取对齐后的人脸特征，逐对比较身份特征。</td><td>理论 -1～1。越高表示该识别模型认为身份特征越接近。0.8 不是“80% 像”。</td><td>不完整衡量神态、发型、身材、衣服和真实感；也受角度、遮挡、脸部尺寸影响。</td></tr>
+<tr><td>MUSIQ（KonIQ-10k 权重）</td><td>多尺度图像质量模型，根据照片中局部和整体信息，预测主观感知质量。用于辅助比较模糊、噪声、曝光失衡、压缩或其他影响整体画质的因素；不是逐项检测器。</td><td>该实现通常约 0～100，越高越好；这是回归分数，不强行截断，不能把 80 分解释为 80% 真实。此处不是 MUSIQ-AVA 美学模型。</td><td>不识别人是不是目标角色，不保证手、眼睛和牙齿正确，也不专门检测塑料皮肤。</td></tr>
+<tr><td>CLIP-IQA（RN50，非 CLIP-IQA+）</td><td>本工具使用 pyiqa 0.1.13 的实现，将 Good/Bad、Sharp/Blurry、Sharp edges/Blurry edges、High/Low resolution、Noise-free/Noisy 五组成对描述的倾向平均。</td><td>0～1，越高表示更偏向“好、清晰、高分辨率、少噪声”等描述。不是训练人物相似度，也不是校准的照片真实性概率。</td><td>清晰的塑料脸也可能得高分。没有自动输出“油”“蜡感”“人物服装正确率”。不要把它的分数与 MUSIQ 直接相加。</td></tr></table>
+<p>两种质量指标都不需要提供原始无损参考图，直接对每张生成图评分。为控制 CPU 时间，本实现先按比例缩小至长边不超过 1024，再送入评分模型，记录了这一设置；不应与其他预处理流程的分数直接比较。相似度使用完整快照进行人脸检测，不使用这个质量评分缩放。</p>
+<p class="note">油亮可能来自正常灯光、妆容或肤质；皮肤纹理少也可能只是景别远。请配合同条件图片和脸部裁剪目测。质量分只作辅助排序，无法自动诊断原因。</p>
+<p>依据：<a href="https://arxiv.org/abs/2108.05997">MUSIQ 原论文</a>、<a href="https://arxiv.org/abs/2207.12396">CLIP-IQA 原论文</a>、<a href="https://github.com/chaofengc/IQA-PyTorch/tree/v0.1.13">固定实现 pyiqa 0.1.13</a>。该实现对 CLIP-IQA 使用了多组成对描述，不能与原论文的所有实验设置混为一谈。</p></section>
+<section><h2>一键比较怎么操作</h2><ol>
+<li>在顶部选定报告归属的 workspace 和工作集，然后打开“⑥测试生成”。</li>
+<li>在“训练结果比较”选择生成并评分，或仅评分已有图片目录。</li>
+<li>自动列出当前工作集 training 和 output 下的 LoRA 保存点，直接勾选要比较的项。其他工作集可以按目录加载候选，也可以手动添加单个 LoRA 文件。仅评分已有图片时，手动添加图片目录。</li>
+<li>核对勾选项的名称、触发词和 LoRA 强度。通过“手动添加候选”可重复添加同一权重来对比不同强度。</li>
+<li>载入参考图片目录或图片完整路径，每行一个，可以跨多个目录。勾选同一个人物的参考照片；兼顾正面、侧面、表情。完全相同文件自动去重；同一原图的全身和脸部裁剪不会自动关联，请手动只选一个。</li>
+<li>默认 8 条提示词 × 3 个种子，每个候选 24 张。提示词中的 <code>{trigger}</code> 自动替换，默认不指定换衣。可自行修改模板、步数、尺寸。</li>
+<li>勾选评分项目，点击“一键比较”。任务进入现有跨工作集队列；可以切换到其他工作集继续操作。</li>
+<li>在报告汇总中点击“展开矩阵与图片”：例如 24 张结果和 15 张参考图，显示完整 24 × 15 表格。每个格子可点击同时看对应生成图、参考图和检测脸部裁剪；行标题支持同提示词、种子的跨候选图片对照。</li>
+</ol><p>每图先计算与所有有效参考脸的相似度，取中位数；候选平均分取有效生成图中位数的平均。另报有效数量、最低单图、按提示词分组结果，以及所有候选都有效的共同提示词/种子样本均值。共同样本仍可能偏向容易样本，请同时查看失败比例。已有图片目录没有经过配对验证，不计算共同样本均值。</p>
+<p>脸部数量不是一张、原始脸框短边小于 48 像素或检测置信度低于 0.6，记为不可评估并显示原因；这是本工具的筛选规则，不是通用身份判定阈值。不自动选最大脸或猜哪个人物是目标。无效格显示“—”，不填 0。被墨镜等遮挡的脸仍可能被识别器接受，需人工核查参考组。</p>
+<p>可下载完整 CSV 矩阵、报告 JSON、输入清单。MUSIQ 和 CLIP-IQA 在明细中保留每张图的分数和错误；汇总均值同时显示有效评分数量。不会强制排序或自动宣布总冠军。</p></section>
+<section><h2>模型在哪里，是否需要下载</h2><p>轻量界面和看报告不需要评分模型。实际计算人脸使用已有 InsightFace；两种画质模型需要另外准备，合计约 365 MB（十进制），不是数 GB 的打标大模型。模型不提交 GitHub。</p>
+<pre>resources/
+  models/
+    insightface/models/buffalo_l/
+      det_10g.onnx
+      w600k_r50.onnx
+    quality/
+      musiq_koniq_ckpt-e95806b9.pth
+      RN50.pt</pre>
+<table><tr><th>权重</th><th>大小</th><th>下载</th></tr>
+<tr><td>MUSIQ KonIQ</td><td>108,610,983 字节，约 109 MB</td><td><a href="https://huggingface.co/chaofengc/IQA-PyTorch-Weights/resolve/main/musiq_koniq_ckpt-e95806b9.pth">下载 MUSIQ 权重</a></td></tr>
+<tr><td>CLIP-IQA RN50</td><td>255,827,503 字节，约 256 MB</td><td><a href="https://openaipublic.azureedge.net/clip/models/afeb0e10f9e5a86da6080e35cf09123aca3b358a0c3e3b6c78a7b63bc04b6762/RN50.pt">下载 RN50 权重</a></td></tr></table>
+<p>大小核对于 2026-11-06。页面“文件存在”只检查路径和非空；真正加载时校验 SHA256。缺少或损坏不会触发自动下载。手工初始化空目录可运行 <code>app\准备空目录.bat</code>。</p>
+<p>在联网 Windows 电脑的项目根目录，可明确执行以下准备命令（<code>python</code> 替换为实际可用解释器）：</p>
+<pre>python app\scripts\download_evaluation_models.py --resources resources</pre>
+<p>此命令才会下载两个权重。随后通过 U 盘复制 <code>resources\models\quality</code> 到离线服务器。运行、出图和评分过程均不修改模型文件。</p></section>
+<section><h2>评估环境与离线服务器</h2><p>默认优先使用明确指定的 <code>ZLORA_EVAL_PYTHON</code>，其次 <code>resources\evaluation-runtime\Scripts\python.exe</code>，否则使用可用任务 Python。人脸需要 InsightFace、ONNX Runtime、OpenCV、NumPy 和 Pillow；画质还需要兼容的 PyTorch、torchvision 和固定版本 <code>pyiqa==0.1.13</code>。只复制权重不能替代依赖安装。</p>
+<p>请在独立评估环境准备依赖，不要把 pyiqa 安装到正在使用的训练/打标环境。pyiqa 0.1.13 固定依赖 transformers 4.37.2，直接安装可能降级 Qwen 打标需要的版本。以下是联网 Windows / Python 3.11 的安装起点，需根据已有环境确认 torch 与 torchvision 配套；人脸的 insightface 若没有匹配 wheel，可能需要本机编译工具，亦可复用你已能运行选片体检的环境。</p>
+<pre>python -m venv resources\evaluation-runtime
+resources\evaluation-runtime\Scripts\python.exe -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+resources\evaluation-runtime\Scripts\python.exe -m pip install -r app\requirements-evaluation.txt</pre>
+<p>离线安装应在相同 Windows 架构和 Python 版本的联网电脑准备 wheel。不要直接假定 Mac 的虚拟环境或可搬运的 Windows venv 能跨电脑使用。可先用 <code>pip wheel -r app\requirements-evaluation.txt -w &lt;离线wheel目录&gt;</code> 构建依赖包；CPU torch/torchvision 也需单独从上面的 CPU 索引下载匹配 wheel。在服务器新建环境后，通过 <code>pip install --no-index --find-links=&lt;离线wheel目录&gt; -r app\requirements-evaluation.txt</code> 安装。准备好的 wheel 和环境应放 resources 内，不新增根目录。</p>
+<p>评分默认 CPU、单张顺序执行；不会为了评分占用另一块 GPU。但 CPU 与内存仍有开销，且同一训练台队列会串行执行评估和训练。使用 CPU 不等于速度已经在你的机器上验证。</p>
+<p>至少一种已选评分能够加载才会开始出图。部分评分缺少依赖/权重时，继续可用项并在报告标明不可用；不生成假分数。全部不可用则提前失败。生成成功但评分有缺失，报告为 partial，队列会标记非完整成功，可查看已保存结果。</p></section>
+<section><h2>ComfyUI 配置、保存位置与边界</h2><p>内置 API 工作流基于 <a href="https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_z_image_turbo.json">ComfyUI 官方 Z-Image-Turbo 模板</a>，加上工作集 LoRA 加载节点。默认需要 UNETLoader、CLIPLoader（lumina2）、VAELoader、ModelSamplingAuraFlow、ConditioningZeroOut、EmptySD3LatentImage、KSampler 和 SaveImage 等节点。必须准备对应的分离权重；Transformers 的模型文件夹不能直接当成这些 ComfyUI 文件。</p>
+<h3>首次设置工作集 LoRA 读取</h3>
+<p>每 250 步的训练样图由 AI Toolkit 用训练中的模型生成。比较页独立通过 ComfyUI 生成，新建比较任务使用工作集加载节点读取原路径，校验文件 SHA256。两个不同目录的同名 LoRA 可以同时比较。</p>
+<ol>
+<li>在实际运行 ComfyUI 的机器上，将 <code>app/integrations/comfyui/zlora_workspace_lora</code> 整个目录复制到 <code>ComfyUI/custom_nodes/</code>。</li>
+<li>在复制后的目录中把 <code>paths.example.json</code> 另存为 <code>paths.json</code>。左边是训练台看到的目录绝对路径，右边是 ComfyUI 看到的同一目录。两者在同一台电脑上时写相同路径。远程使用时请确保 ComfyUI 进程能读取该共享目录。可以配置多个工作区或指定工作集目录，只添加需要比较的目录。</li>
+<li>重启 ComfyUI，再回训练台勾选保存点进行比较。以后增加同一已配置目录中的保存点即可直接使用。</li>
+</ol>
+<p>同一台 Windows 电脑的 <code>paths.json</code> 示例，路径按实际安装位置修改：</p>
+<pre>{
+  "D:/LoraTrainer/workspace": "D:/LoraTrainer/workspace"
+}</pre>
+<p>如果训练台通过 Mac 的 <code>/mnt/example/workspace</code> 访问同一目录，可在上面的 JSON 中额外配置 <code>"/mnt/example/workspace": "D:/LoraTrainer/workspace"</code>。节点按最长的匹配目录映射，拒绝映射范围外的文件或内容不一致的权重。它只读 LoRA，原文件保存在训练产物目录。</p>
+<p>自定义工作流将 <code>__LORA__</code> 放在标准 <code>LoraLoader</code> 或 <code>LoraLoaderModelOnly</code> 的 <code>lora_name</code> 输入中，提交时会自动换成路径加载节点。旧任务保留原工作流和远端名称，如需使用新方式请新建比较任务。上方的单次 ComfyUI 出图仍使用原来的模型列表。</p>
+<p>使用 GGUF、特殊量化或不同底模时，应提供自己验证过的 API JSON 工作流。完整字符串占位符必须包含 <code>__LORA__</code>、<code>__PROMPT__</code>、<code>__SEED__</code>、<code>__STEPS__</code>、<code>__STRENGTH__</code>、<code>__OUTPREFIX__</code>；可选 <code>__WIDTH__</code>、<code>__HEIGHT__</code>、<code>__UNET__</code>、<code>__CLIP__</code>、<code>__VAE__</code>。每次只保存一张输出图。自定义工作流若写死尺寸等参数，以保存的实际 API JSON 为准。</p>
+<pre>workspace/某个工作集/.project/evaluations/评估编号/
+  manifest.json          # 候选、参考、参数、工作流快照
+  references/            # 选中参考图的方向校正 PNG 快照
+  images/                # 已有图片模式的输入快照
+  attempt_编号/           # 每次执行的出图、实际工作流、报告
+  report.json            # 最新报告与逐图错误
+  c001_matrix.csv        # 最新完整相似度矩阵</pre>
+<p>参考和已有图片在入队时保存只读来源的快照；不会修改或删除源文件。模型不复制，执行时读取并记录哈希；若等待期间模型被替换，使用的是执行时文件。跨数据集模型路径可能仍依赖原磁盘，磁盘断开会失败，不会自动找一个同名文件替代。完成后的报告与图片可随整个工作集移动。输入快照与运行记录属于此次评估产物，不是根目录备份。</p>
+<p>停止本地队列不等于停止已经交给远端 ComfyUI 的任务，报告保留 prompt_id，需在 ComfyUI 查看或停止。单图最长等待 30 分钟（含排队），超时不继续提交其余样本；不会打断其他人的远端任务。重试从头执行并保留前次 attempt，不做自动续跑。刷新历史报告可看到队列状态；本地被终止时，报告本身可能停留在 running，必须结合队列的 stopped/failed 状态。</p>
+<p>当前实现的自动项仅为人脸、MUSIQ、CLIP-IQA。服装保持、解剖错误、复制训练图和自然感盲评尚无自动评分，本页通过同条件图片对照支持人工判断。不能把“尚未测量”误读为“没有问题”。</p></section></main><script>if(location.protocol==='file:'){document.querySelectorAll('a[href="/help/training"]').forEach(a=>a.href='training-guide.html');}</script></html>

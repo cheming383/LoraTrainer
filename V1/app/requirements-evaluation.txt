@@ -1,0 +1,7 @@
+# Optional evaluation environment only; not required for the lightweight GUI.
+# Install a compatible torch / torchvision pair first (see evaluation-guide.html).
+Pillow>=9.1
+numpy<2
+insightface==0.7.3
+onnxruntime>=1.16,<2
+pyiqa==0.1.13

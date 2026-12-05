@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LoRA Trainer V2</title><link rel="stylesheet" href="/v2/assets/styles.css"><script defer src="/v2/assets/training-matrix.js"></script><script defer src="/v2/assets/app.js"></script></head>
+<body><header><div class="brand">LoRA <span>Trainer</span> <small id="version">V2</small></div><span id="activity">本机训练工作台</span><a href="/help/training" target="_blank" rel="noopener">训练说明 ↗</a><a href="/" target="_blank" rel="noopener">经典界面 ↗</a></header>
+<div class="shell"><aside><div class="eyebrow">WORKFLOW</div><nav id="nav"></nav><p class="aside-note">原始素材只读<br>模型与环境保持原位<br>队列按任务固定工作集</p></aside><main>
+<div class="context"><label>Workspace <span id="restoreNote"></span><div class="inline"><input id="workspace" placeholder="输入本机工作区路径"><button id="openWorkspace">打开</button></div></label><label>当前工作集<select id="dataset"></select></label><div><b id="goalLabel">尚未选择</b><p id="counts">请选择工作区与工作集</p></div></div>
+<div id="message" role="status" aria-live="polite"></div><section id="view"></section>
+<footer>app · workspace · dev · resources　|　轻量审查不加载训练模型；模型任务需要相应环境与资源。</footer>
+</main></div>
+<dialog id="leaveDialog" aria-labelledby="leaveTitle">
+<form method="dialog">
+<h2 id="leaveTitle">有未保存的修改</h2>
+<p id="leaveText"></p>
+<div class="row">
+<button value="cancel" autofocus>取消</button>
+<button value="discard">不保存</button>
+<button value="save" class="primary">保存并继续</button>
+</div>
+</form>
+</dialog>
+</body></html>

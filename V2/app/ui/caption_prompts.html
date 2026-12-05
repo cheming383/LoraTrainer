@@ -1,0 +1,43 @@
+<style>
+#promptDialog {
+  color: var(--prompt-fg, #edf1f6);
+  background: var(--prompt-bg, #18202e);
+  border: 1px solid #667085;
+  border-radius: 10px;
+  box-sizing: border-box;
+  width: min(850px, 94vw);
+  max-height: min(90vh, var(--prompt-available, 90vh));
+  padding: 0;
+  overflow: hidden;
+}
+#promptDialog[open] { display: flex; flex-direction: column; }
+#promptDialog[data-embedded] { margin: 8px auto; }
+.prompt-body { overflow: auto; min-height: 0; padding: 16px; }
+.prompt-footer {
+  flex: 0 0 auto;
+  background: inherit;
+  border-top: 1px solid #667085;
+  padding: 10px 16px;
+}
+#promptDialog textarea { width: 100%; box-sizing: border-box; }
+#pp_status { margin: 4px 0 0; }
+</style>
+<dialog id="promptDialog" aria-labelledby="pp_title">
+<div class="prompt-body">
+<h2 id="pp_title">设置打标提示词</h2>
+<p class="muted">保存后用于之后加入队列的打标任务。</p>
+<div class="row"><label>提示词组 <select id="pp_list" onchange="chooseCaptionPrompt()"></select></label>
+<button class="ghost" onclick="newCaptionPrompt()">新增副本</button><button class="ghost" onclick="deleteCaptionPrompt()">删除此组</button></div>
+<p><label>组名 <input id="pp_name" maxlength="100" style="width:70%"></label></p>
+<label>通用系统提示<textarea id="pp_system" rows="9" maxlength="4000"></textarea></label>
+<label>脸部追加提示<textarea id="pp_face" rows="4" maxlength="4000"></textarea></label>
+<label>单图请求（可用触发词变量 {trigger}）<textarea id="pp_user" rows="2" maxlength="4000"></textarea></label>
+<p class="muted">内置组可直接选用，也可新增副本后编辑。模型需输出 pose、clothing、scene、light、gaze、expression，每项包含 cn/en。</p>
+<div class="row"><button class="ghost" onclick="exportCaptionPrompts()">导出全部组 JSON</button>
+<label class="ghost">导入 JSON <input type="file" id="pp_import" accept=".json,application/json" onchange="importCaptionPrompts(this)" style="max-width:200px"></label></div>
+</div>
+<div class="prompt-footer">
+<div class="row"><button id="pp_save" onclick="saveCaptionPrompt()">保存并使用</button><button class="ghost" onclick="closeCaptionPrompts()">关闭</button></div>
+<p id="pp_status" role="status"></p>
+</div>
+</dialog>

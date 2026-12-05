@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>训练参数说明 · LoRA Trainer</title>
+<style>
+:root{color-scheme:light;--ink:#18302e;--muted:#536562;--line:#dbe4df;--accent:#166757;--paper:#fff;--bg:#f4f6f2}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.85 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}a{color:var(--accent);text-underline-offset:4px}a:hover{color:#004939}a:focus-visible{outline:3px solid #dd9f39;outline-offset:4px}header,main,footer{max-width:1180px;margin:auto;padding:32px}header{padding-top:52px;padding-bottom:18px}.eyebrow{color:var(--accent);font-size:13px;letter-spacing:.12em;font-weight:700}h1{font-size:clamp(30px,5vw,46px);line-height:1.3;margin:12px 0 18px;letter-spacing:-.03em}h2{font-size:26px;margin:0 0 18px;line-height:1.45}h3{font-size:20px;margin:28px 0 10px}p{margin:12px 0}.intro{font-size:19px;max-width:850px}.meta,.muted{color:var(--muted);font-size:14px}.layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:30px}nav{position:sticky;top:24px;align-self:start;font-size:14px}nav a{display:block;padding:6px 0;text-decoration:none}section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:30px;margin-bottom:24px;overflow:hidden}.note{background:#edf5ef;border-left:4px solid var(--accent);padding:14px 18px;border-radius:0 8px 8px 0}.caution{background:#fff6e7;border-left-color:#ad7022}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.card{padding:18px;background:#f5f8f4;border-radius:12px}.card h3{margin:0 0 10px;font-size:17px}.card strong{display:block;font-size:24px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.75;margin:18px 0}th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--line)}th{background:#eef3ed;white-space:nowrap}code{background:#edf1ec;padding:2px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}li{margin:8px 0}pre{background:#18302e;color:#f0f6ee;padding:20px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.tag{display:inline-block;background:#e1eee4;color:#225d48;padding:2px 10px;border-radius:20px;font-size:12px}.formula{font-size:17px;font-weight:600}footer{padding-top:0;color:var(--muted);font-size:14px}button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer;font:inherit;font-size:14px}
+#dataset-size table{min-width:680px}
+@media(max-width:800px){header,main,footer{padding:20px}.layout{display:block}nav{position:static;display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:22px}section{padding:20px}.cards{grid-template-columns:1fr}td,th{padding:9px}header{padding-top:30px}}
+@media print{body{background:white;font-size:11pt}header,main,footer{max-width:none;padding:10px}.layout{display:block}nav,button{display:none}section{border:none;padding:10px 0;border-radius:0}h2,h3{break-after:avoid}tr,.card,.note{break-inside:avoid}.scroll{overflow:visible}#dataset-size table{min-width:0}a{color:inherit}}
+</style>
+</head>
+<body>
+<header>
+<div class="eyebrow">LORA TRAINER / 使用说明</div>
+<h1>训练参数，应该怎么选？</h1>
+<p class="intro">面向 Windows 本地训练。先用小任务确认完整流程，再通过相同提示词比较各个存档，选择效果最好的版本。</p>
+<p class="meta">Windows 使用说明 · 本页可单独复制、离线打开和打印</p>
+<button onclick="window.print()">打印 / 保存为 PDF</button>
+</header>
+<main class="layout">
+<nav aria-label="说明目录">
+<a href="#start">01 推荐设置</a><a href="#dataset-size">02 按照片数量选方案</a><a href="#overview">03 参数速查</a><a href="#steps">04 步数与学习率</a><a href="#resolution">05 分辨率与显存</a><a href="#rank">06 Rank 与累积</a><a href="#dataset">07 数据与循环数</a><a href="#samples">08 存档与验证图</a><a href="#speed">09 估算训练时间</a><a href="#judge">10 判断与调参</a><a href="#fixed">11 隐藏的固定配置</a><a href="#operations">12 数据整理与运行</a><a href="#limits">13 使用边界与来源</a><a href="#machine-runtime">14 工作区与环境</a>
+</nav>
+<div>
+<section id="start">
+<span class="tag">可以照着填的起点</span>
+<h2>先从 rank 16、梯度累积 1 开始</h2>
+<p class="note">如果目标是人物尽可能像，并且已知有多少照片，请优先看下方的 <a href="#dataset-size">10 / 50 / 100 / 200 张分档建议</a>。本节的 1500 步是通用试验示例；后面的分档方案使用较小学习率和不同观察区间，适用条件不同，不代表所有数据都应套用同一个步数。</p>
+<p>建议第一轮正式对比使用 <b>1500 步、每 250 步存档、512+768、学习率 1e-4、rank 16、累积 1</b>。前提是这台机器已经通过短测试，包括存档和验证出图。1500 步是用于收集对比结果的起点，不代表一定训练充分。</p>
+<div class="scroll"><table>
+<thead><tr><th>参数</th><th>首次跑通</th><th>第一轮正式对比</th><th>容易过拟合时的对照</th></tr></thead>
+<tbody>
+<tr><td>总步数</td><td>100</td><td>1500；按存档决定是否另开更长任务</td><td>1000～1500，和原结果比较</td></tr>
+<tr><td>每 N 步存档＋出图</td><td>50</td><td>250</td><td>250</td></tr>
+<tr><td>分辨率</td><td>512</td><td>512+768；先验证此设置能跑完出图</td><td>保持原对照设置</td></tr>
+<tr><td>学习率</td><td>1e-4</td><td>1e-4</td><td>5e-5</td></tr>
+<tr><td>Rank / 梯度累积</td><td>16 / 1</td><td>16 / 1</td><td>16 / 1</td></tr>
+<tr><td>验证图</td><td>2 张：全身＋脸部</td><td>4 张：站姿、坐姿、半身、脸部</td><td>与原对照完全相同</td></tr>
+<tr><td>子文件夹循环数</td><td>先设 1，核对图片比例</td><td>按全身与脸部的实际张数平衡</td><td>先保持不变</td></tr>
+</tbody></table></div>
+<p class="note">以上是建议，不是对 16 GB 显存的运行保证，也不是已在你的显卡上测出的最佳参数。小数据集、重复图很多或固定服装数据，可能很早就过拟合；大量多样图片则可能需要更多步数。</p>
+<p><b>程序现有默认值：</b>2500 步、每 250 步存档、单独1024、1e-4、rank 16、累积 1、4 张验证图。2026-11-07 V1按用户要求提供全部七种分辨率选择：512、768、1024、512+768、512+1024、768+1024、512+768+1024；界面及一键流程默认单独1024。低性能设备可选512，下面的小数据集建议仍是实验起点；默认1024不代表已通过16GB显存实测。</p>
+<p class="note caution"><b>一键流程使用固定参数。</b>它自动采用上述默认训练设置，不读取你在训练页手动修改的参数。要采用本页建议，请在训练页设置后点击“加入队列”，再启动队列；不要用顶部“一键选片、截图、打标并训练”代替。自动流程的标注也未经人工审查。</p>
+</section>
+<section id="dataset-size">
+<span class="tag">人物相似度优先 · 10 / 50 / 100 / 200 张</span>
+<h2>照片少时，先控制过拟合，再补缺失的视角</h2>
+<p>少量高质量照片也可能训练出很像的结果，但照片没有覆盖的侧脸、表情、身形和光照，无法靠延长训练可靠地补齐。人物在训练照相似场景中很像，不等于换个姿势和背景后仍然像。<b>下面的张数与步数都是实验建议，不是经过本项目实测的最优值，也不构成质量保证。</b></p>
+<h3>先统一“多少张”的口径</h3>
+<p>本节按<b>用于训练、去除明显近重复后的独立原片数</b>分档。同一张原图的全身版、半身裁图和脸部裁图仍只算一张独立原片；同一角度几乎不变的连拍，也不能按文件数量高估信息量。上一轮提到的“200 张训练图片”如果包含同源裁图，独立原片数会少于 200，应按实际原片数参考本节，再检查裁图是否让某一类画面占比过高。</p>
+<p>两个例子：10 张原片每张裁一张脸，虽然得到 20 个训练文件，仍属于约 10 张原片的数据条件。100 张同一机位的近重复照，也未必有 30 张覆盖多角度、光线和服装的照片更有用。</p>
+<h3>可直接填写的首轮设置</h3>
+<p>以下以<b>单人身份训练、batch 1、梯度累积 1、各组循环数 1</b>为前提；每张都已人工核对 caption。所有档位先用 rank 16、学习率 5e-5、512+768（需通过 16 GB 显存实测）。先跑一次 100 步环境检查，正式任务再采用下表。若原片较小或显存不足，使用 512；清晰大图且显存允许时，再单独比较加入 1024 的收益。</p>
+<div class="scroll"><table>
+<thead><tr><th>独立训练原片</th><th>首轮总步数</th><th>重点比较区间</th><th>存档＋出图间隔</th><th>这轮最需要解决的事</th></tr></thead>
+<tbody>
+<tr><td><b>约 10 张</b></td><td>500</td><td>约 200～600 步；首轮先看已有存档</td><td>50</td><td>判断是否很快记住固定背景、表情或衣服；优先补照片</td></tr>
+<tr><td><b>约 50 张</b></td><td>1200</td><td>约 800～1500 步</td><td>100</td><td>检查角度覆盖，找相似度与姿势自由度的平衡</td></tr>
+<tr><td><b>约 100 张</b></td><td>2000</td><td>约 1500～2500 步</td><td>250</td><td>比较多种场景；按真实不足补数据，再考虑容量对照</td></tr>
+<tr><td><b>约 200 张</b></td><td>3000</td><td>约 2000～3500 步</td><td>250</td><td>排除不同拍摄批次的外貌冲突，比较 rank 与分辨率</td></tr>
+</tbody></table></div>
+<p>“重点比较区间”不是必须达到的下限，也不是最终上限。500 步任务不会自动生成 600 步结果；首轮所有存档都欠训练时，才另开稍长任务。若更早就出现过拟合，直接选择更早存档，并缩短下一轮。缺少相似度时先排查错标、触发词、推理设置和图片质量，再决定是否加步数或以 1e-4 作学习率对照。</p>
+<p>这些区间没有把步数简单按照片数等比例放大：多分辨率、同源裁图、实际采样比例和有效批量都会改变训练预算。<b>少图不需要把循环数加到 10 或 20 来“补足数量”，各组一起增加循环数也不会创造新视角。</b>改变累积或数据比例后，需要重新比较，不要直接沿用原来的最佳步数。</p>
+<h3>全身、半身和脸部怎么分</h3>
+<p>下面给出一种面向人物身份的原片分配，先从现有照片中挑选，不要为了凑比例塞入模糊图。脸部图指头肩或面部近景，仍应包含不同角度与表情；建议保留完整脸型，不要所有照片都只剩眼鼻嘴。</p>
+<div class="scroll"><table>
+<thead><tr><th>训练原片总数</th><th>全身原片</th><th>半身／胸像原片</th><th>头肩／脸部近景原片</th><th>建议额外保留、未参与训练的参考照片</th></tr></thead>
+<tbody>
+<tr><td>10</td><td>2</td><td>3</td><td>5</td><td>尽量另拍 2～3 张；总共只有 10 张时，可留出 1～2 张，但评估很不充分</td></tr>
+<tr><td>50</td><td>15</td><td>15</td><td>20</td><td>5～10 张</td></tr>
+<tr><td>100</td><td>30</td><td>30</td><td>40</td><td>10～15 张</td></tr>
+<tr><td>200</td><td>60</td><td>60</td><td>80</td><td>约 20 张</td></tr>
+</tbody></table></div>
+<p>参考照片在表内训练张数之外；如果照片总量包含留出部分，按剩下用于训练的数量选相邻方案即可。它们用于人工判断五官、体态和不同角度的还原，不是要求生成图像逐像素重现参考照片。<b>原片与由它裁出的脸必须放在同一侧，训练集与参考集不能各放一份；近重复连拍也应按组分开。</b></p>
+<h3>约 10 张：先争取有限场景下可用</h3>
+<p>优先保留清晰的正面、左右斜侧面，并尽量有至少一种不同表情、光线或背景。如果十张全是同一场景连拍，先补一次不同条件的拍摄，通常比调整 rank 更值得投入时间。如果只有少量全身图，可以从原始高清文件中挑清楚的脸部裁图补充尺度，但继续按十张原片看待。</p>
+<p>使用 500 步、每 50 步检查的短任务，观察多个新场景提示词。图很像但一换场景就回到同一背景、固定表情，或姿势开始不听指令时，应比较更早的权重。只有十张时，相似度与泛化的折中可能很明显；补到 30～50 张、尤其补齐缺失角度，是优先建议。</p>
+<h3>约 50 张：通常已能开展有效对比</h3>
+<p>先做 1200 步任务，每 100 步保存。检查是否有一半照片来自同一套连拍，优先替换近重复图；补齐薄弱的侧脸、自然表情、不同距离与不同光线。如果 50 张清晰且覆盖丰富，不需要为达到 100 张加入低质量照片。保留 rank 16，先找到合适步数和干净的训练材料。</p>
+<h3>约 100 张：重点转向数据均衡与稳定表现</h3>
+<p>先做 2000 步任务，每 250 步保存。用固定提示词检查正面、侧面、全身、近景和新场景；如果仅侧脸差，就优先补侧脸，而非重复增加已有正面。只有明确欠缺细节、数据已核对且显存足够时，再以相同设置比较 rank 24/32 或加入 1024，分别做实验。</p>
+<h3>约 200 张：做细致筛选与对照更有价值</h3>
+<p>先做 3000 步任务，每 250 步保存。核对照片是否混杂不同年龄、明显不同妆容、重度美颜和大幅体型变化；先明确想复现的外貌阶段。用不同拍摄批次的参考照检查身份稳定性，再分别对照 rank 16 与 32、512+768 与三档分辨率。若最好的 100 张已经很好，新加照片应补覆盖和细节，数量增长本身不说明结果一定更好。</p>
+<h3>小数据集的共同处理顺序</h3>
+<ol>
+<li><b>先清数据：</b>删错人、模糊、明显失真的美颜和近重复，核对每张 caption；不要用生成或换脸图片冒充新的本人实拍。</li>
+<li><b>补尺度与补视角分别处理：</b>从高清原图裁脸能保留脸部细节；独立拍摄近景能额外提供角度、表情和光线。裁图要重新匹配标注，不能直接继承全身图描述。</li>
+<li><b>小步观察：</b>用更密的存档间隔选较早权重；比较一致的推理参数，并检查多个种子，避免只挑一张偶然很像的图。</li>
+<li><b>避免无效扩充：</b>复制文件、放大图片、加锐化或大量镜像不能提供新的真实身份信息。脸部左右不对称时，随意镜像还可能混淆痣、发分和脸型特征。</li>
+<li><b>补拍有具体目标：</b>依据失败场景补少量针对性照片。无法补拍时，接受模型在未覆盖角度上的不确定性，选择泛化较好的较早权重。</li>
+</ol>
+<p class="note">上述做法都可以通过现有数据整理与训练页面执行。某些训练框架提供先验保持或正则化训练，但当前页面没有这些选项；不要把其他人的照片或底模生成图直接混入同一个人物触发词的数据集，期待自动防止过拟合。关于少样本个性化容易过拟合的一般背景，可阅读 <a href="https://huggingface.co/docs/diffusers/main/training/dreambooth">Hugging Face 官方 DreamBooth 文档</a>；该文档的具体超参数不能直接照搬为 Z-Image LoRA 参数，本节数值为本项目的试验建议。</p>
+</section>
+<section id="overview">
+<h2>每个控件影响什么</h2>
+<p>“效果影响”指参数改变可能影响的程度，不是提升百分比。人物相似度、服装还原、姿势自由度常有取舍，无法诚实地承诺某项设置带来固定比例的质量提升。</p>
+<div class="scroll"><table>
+<thead><tr><th>页面控件</th><th>含义与效果影响</th><th>速度 / 资源影响</th></tr></thead><tbody>
+<tr><td>数据集、子文件夹“用”</td><td>决定实际学哪些图片。影响很大；错误裁切、重复图和错标无法靠大参数弥补。</td><td>影响预处理、缓存和训练输入分布；图片多不等于固定步数任务按比例变长。</td></tr>
+<tr><td>任务名</td><td>区分实验与输出，无直接质量影响。名称不能代替 caption 里的触发词。</td><td>无明显速度影响；使用新名称，避免输出冲突。</td></tr>
+<tr><td>总步数</td><td>决定训练持续多久，影响大。太少未学会，太多可能记住背景、服装或固定姿势。</td><td>其他条件不变，训练循环部分的耗时通常近似正比增加；显存峰值通常不随总步数增长。</td></tr>
+<tr><td>每 N 步存档＋出图</td><td>决定观察与选择模型的频率，不直接增强学习。间隔太大可能错过最佳阶段。</td><td>越频繁，存档、校验、出图越耗时且占更多磁盘。</td></tr>
+<tr><td>分辨率</td><td>影响可学习的细节尺度。高分辨率不能恢复源图没有的细节。</td><td>对单步速度、显存和缓存影响通常很大。</td></tr>
+<tr><td>学习率</td><td>每次更新的幅度，影响大。高了可能过度改变，低了可能学得不够。</td><td>同样步数时，单步速度和显存基本不变。</td></tr>
+<tr><td>LoRA rank</td><td>可训练参数容量，影响取决于内容复杂度。更大不是质量保证。</td><td>增加 LoRA 参数、梯度、优化器占用与文件体积；总显存和耗时并不按 rank 同比例增加。</td></tr>
+<tr><td>梯度累积</td><td>每次更新前积累更多小批次。可能降低梯度噪声，不保证更像或更稳定。</td><td>同样总步数会处理更多样本，通常明显变慢；不解决单张训练图本身放不进显存的问题。</td></tr>
+<tr><td>子文件夹循环数</td><td>改变各组图片的相对训练份额；用于平衡脸部、全身等内容。</td><td>总步数固定时，不会因为循环数翻倍就自动训练双倍步数。</td></tr>
+<tr><td>验证图名称、提示词、张数</td><td>用于观察模型，不作为训练 caption。提示词应包含正确触发词。</td><td>张数越多，出图越慢；名称不影响速度。</td></tr>
+</tbody></table></div>
+</section>
+<section id="steps">
+<h2>总步数与学习率，要一起判断</h2>
+<h3>总步数 ≠ 全部图片训练了多少轮</h3>
+<p>当前固定单卡、每个小批次 1 张。按项目记录的 AI Toolkit 参考版本，累积为 1 时，一步通常处理一个小批次并更新一次；累积为 2 时，每步处理两个小批次再更新。跳过错误批次等异常不计入这种简化估算。</p>
+<p>例如 100 张图片、单分辨率、每组循环数 1、累积 1，1500 步相当于平均约 15 次图片曝光，不代表 1500 轮。切换多分辨率和不同循环数后，不能只用原始张数来解释“轮数”。</p>
+<p><b>选择最好的存档，而不是默认最后一个最好。</b>如果 1000 步已经很像，1500 步开始出现固定背景、皮肤蜡感、姿势不听提示词，优先选择更早的存档。</p>
+<h3>1e-4 与 5e-5</h3>
+<p><code>1e-4 = 0.0001</code>；<code>5e-5 = 0.00005</code>，后者是前者的一半。第一轮可用 1e-4；如果多个验证场景很早就开始过拟合，再以相同数据、分辨率、rank 和验证提示词，用 5e-5 开一个新任务作对照。</p>
+<p>学习率减半不会使 GPU 算得更慢，也不保证需要恰好双倍步数。优化过程有噪声与自适应状态，<b>“半学习率 × 双步数”不等同于原训练</b>。如果只是相似度不足，先核对触发词、标注和训练图，再判断是否确实欠训练。</p>
+</section>
+<section id="resolution">
+<h2>分辨率，是显存与速度的主要开关</h2>
+<div class="cards">
+<div class="card"><h3>512 单档</h3><strong>先验证能跑</strong><p>适合首次检查和显存紧张时使用。全身图里脸占的像素少，细节上限可能受限；清晰、合理的脸部裁图可补充训练内容。</p></div>
+<div class="card"><h3>512 + 768</h3><strong>优先作为基线</strong><p>兼顾全局和细节的起点。必须实测显存和速度；并不意味着一次同时训练两张图。</p></div>
+<div class="card"><h3>512 + 768 + 1024</h3><strong>有余量再对照</strong><p>对高质量原图中的纹理可能有帮助，但更慢、更占显存。16 GB 初次训练不建议直接从这里开始。</p></div>
+</div>
+<p>这里是多个训练分辨率档位，训练器还会根据图片宽高比安排尺寸；不是把所有图片强制拉成正方形。参考版本会为每个分辨率展开数据集，因此同一图片可以在不同尺度出现。</p>
+<p>仅按同宽高比面积估算：768 相对 512 是 <b>2.25 倍像素</b>，1024 相对 512 是 <b>4 倍像素</b>。这不是总耗时或显存的倍数：底模固定占用、注意力实现、宽高比分桶和多档采样比例都会改变实际结果。加入 1024 也不是把每一步都改为 1024。</p>
+<p class="note caution"><b>验证出图尺寸独立固定为 768×1024。</b>把训练分辨率降为 512，不会同时降低验证图尺寸。如果训练阶段成功、出图时显存不足，继续降低训练分辨率可能无效；减少验证张数主要省总时间，也不保证降低单张出图峰值。</p>
+</section>
+<section id="rank">
+<h2>Rank 与梯度累积，不是质量等级</h2>
+<h3>Rank 16 / 24 / 32</h3>
+<p>Rank 控制 LoRA 更新矩阵的容量。单个人物或相对单一服装任务建议先用 16；只有在数据与训练时长合理、16 仍无法兼顾目标细节且显存有余量时，再尝试 24 或 32。</p>
+<p>相同训练层与保存精度下，从 16 改为 32，LoRA 矩阵参数量约翻倍，权重文件也通常接近翻倍；整个底模不会变成两倍大，整机显存和训练时间也不会必然翻倍。本程序把 <code>linear_alpha</code> 同步设为 rank，因此改变 rank 不只是简单调高一个推理强度旋钮。参见 <a href="https://huggingface.co/docs/peft/main/en/conceptual_guides/lora">Hugging Face 的 LoRA 原理说明</a>。</p>
+<p>如果数据本来就少且重复，高容量可能更容易记住噪点和固定构图。先修图片与标注，再追求更高 rank。</p>
+<h3>累积 1 / 2 / 4</h3>
+<p>固定 batch size 1、单卡时，有效批量近似为 <code>1 × 累积数</code>。项目传递的是 <code>gradient_accumulation</code>；所记录参考版本在每个外层训练步中读取相应数量的小批次。这与另一些训练器按小批次显示步数的方式不同。</p>
+<p>同样 1500 步，累积 1 大约处理 1500 个样本实例，累积 2 大约处理 3000 个，累积 4 大约处理 6000 个。通常只有<strong>训练计算部分</strong>的时间会向 2 倍、4 倍靠近；模型加载、出图和存档开销不会因此同倍增加，实际值须测量。</p>
+<p class="note">推荐从 1 开始。累积 4 不等于“最稳”：它改变有效批量和训练预算，可能改善梯度噪声，也可能改变泛化表现。现有 batch 已经是 1，增加累积不能把一张放不进显存的图变得能放入；预取、缓存仍可能增加内存占用。更换训练器版本后需重新核实步数语义。</p>
+</section>
+<section id="dataset">
+<h2>循环数，是各类图片的相对权重</h2>
+<p>训练页每组的“用”决定是否参与，“循环数”映射为 <code>num_repeats</code>。同样分辨率设置下，可先用下面的比例理解采样份额：</p>
+<p class="formula">某组占比 ≈ 该组图片数 × 循环数 ÷ 所有已勾选组的加权图片数之和</p>
+<p>例如全身 80 张、脸部 40 张，两组都循环 1，大致为全身 2/3、脸部 1/3；把脸部循环改成 2，便接近各占一半。这是解释比例的近似，实际还受图片过滤和分桶影响。</p>
+<p>所有组同时从 1 改为 2，比例基本不变，也不会自动增加设置的总步数。单独提高脸部比例可以加强身份特征，但过高时可能弱化全身、服装与构图学习。先按用途明确要学“人”“衣服”还是两者兼顾，不要只凭文件夹名称判断。</p>
+<p><b>当前自动默认：</b>名称包含 <code>face</code> 的组循环 1；对于其他组，如果脸部图片总数多于该组图片数，默认循环 2，否则 1。这个简单规则不理解图片质量或目标，请人工核对。目录名中的 <code>15_</code> 等数字也不代表界面一定按 15 次训练，以页面循环数和预览配置为准。</p>
+<p>每张训练图必须有同名 <code>.txt</code>。审查后“整批写入”生成这些文本；仅有 <code>.vlm.json</code> 或一份 <code>default.txt</code> 不够。触发词应一致，描述真实可见内容，避免把错误姿势、配饰等反复教给模型。</p>
+</section>
+<section id="samples">
+<h2>存档与验证图，决定你能否挑出好结果</h2>
+<p>“每 N 步存档＋出图”同时控制模型保存与验证采样，两者在当前页面不能分别设置。2500 步配间隔 250，约有 10 个周期性检查点；改为 500，约有 5 个。训练器还可能在开头生成基线图、结尾额外保存或出图，因此这不是精确文件数量。</p>
+<p>首轮建议间隔 250，便于找到过拟合开始的阶段；流程与合理步数已经明确后，可用 500 减少等待。间隔 50～100 主要用于短测试，长期任务会产生大量 I/O 与验证开销。</p>
+<p>验证图默认 4 张，页面允许 1～10 张。提示词和种子固定才适合比较：保留全身、坐姿、半身、脸部，并在最终测试补充未在训练图里出现的场景或服装组合。验证图是视觉抽查，不是统计意义上的独立验证集，训练 loss 更低也不代表实际出图更好。</p>
+<p>当前出图固定：<b>768×1024、8 个采样步、guidance 1、种子从 42 开始按提示词顺序递增</b>。参考训练器在每次采样时重新从设定种子开始，并不是每次存档都随机换种子。改变提示词顺序会改变配对的种子，做比较时请保持顺序不变。</p>
+<p>“名称”用于区分输出图片；“提示词”用于生成验证图，都不会成为训练标注。“测试生成”页里的步数、seed、LoRA 强度是推理参数，不改变已经训练出的权重，也不控制训练期间的验证出图设置。</p>
+<p class="note caution"><b>存档不只占 LoRA 文件大小。</b>程序还建立输入快照，并尝试保存配套权重、优化器、调度器用于恢复。普通权重的保留上限设为 12，但 <code>.project/jobs/…/checkpoints/</code> 当前没有对应的自动清理上限；频繁存档可能持续占用磁盘并重复校验快照。需要续训时，请保留完整数据集和这些记录。</p>
+<p>实际训练目录是 <code>数据集/training/任务名/</code>，内部结构由训练器生成；配置、日志、快照和配套断点在 <code>数据集/.project/</code>。旧界面部分文案曾写 <code>output/</code>，核对文件时以实际路径为准。</p>
+</section>
+<section id="speed">
+<h2>用这台机器的实测速度估时</h2>
+<p>显卡功耗上限、温度、CPU、内存、磁盘和依赖版本会显著影响速度。同是 16 GB 显存，也不能直接套用别人的“几小时”。</p>
+<ol>
+<li>使用正式计划的分辨率、rank、累积和验证张数，跑一段短任务。首次加载、文件校验、复制快照和建立缓存可能很慢，单独记录。</li>
+<li>缓存建立后，测量连续 50～100 步的墙钟时间，避开存档和出图时段。计算每步平均秒数，并记录显存峰值。</li>
+<li>单独测量一次“保存＋出完全部验证图”的秒数，再估算完整任务。看清日志是 <code>s/it</code>（每步秒数）还是 <code>it/s</code>（每秒步数）；后者需要取倒数。</li>
+</ol>
+<pre>总时间 ≈ 初始化与校验时间
+       + 总步数 × 稳定训练每步秒数
+       + 周期性存档次数 × 每次存档及全部出图秒数
+       + 开头/结尾的额外开销</pre>
+<p><b>估时示例：</b>若每步 4 秒，每次存档＋4 张图共 80 秒，1500 步、间隔 250，约为 <code>1500×4 + 6×80 = 6480 秒</code>，即 108 分钟，再加初始化与首尾开销。</p>
+<p>相同设置下，总步数从 1500 改为 3000，训练部分接近翻倍；验证张数从 4 改为 2，主要缩短出图部分，不会让整个任务速度翻倍。如果你测的是包含存档出图的整段平均时间，直接按整段速度估算，避免再次加一遍出图时间。</p>
+<p>U 盘适合携带数据。训练快照、缓存和断点会频繁读写，正式长任务更适合在有充足空间的本机 SSD 上进行；结束并退出程序后，再复制整个数据集用于带走。</p>
+</section>
+<section id="judge">
+<h2>遇到不同结果，怎么调整</h2>
+<div class="scroll"><table><thead><tr><th>观察到的情况</th><th>优先处理</th><th>暂时不要同时改变</th></tr></thead><tbody>
+<tr><td>脸不够像，但姿势仍听指令</td><td>检查正确触发词、脸部裁图清晰度、推理 LoRA 强度；比较中后期存档，再决定增加步数或适度提高脸部比例。</td><td>不要一次把步数、rank、累积全部加大。</td></tr>
+<tr><td>脸像，但总生成同一背景/姿势</td><td>比较更早存档；检查数据重复与标注；另开任务单独试低学习率。</td><td>不要仅因为 loss 下降而继续训练。</td></tr>
+<tr><td>服装细节不足</td><td>先检查源图细节、全身/半身占比和准确 caption，再试 512+768；条件允许才对比 1024 或更高 rank。</td><td>不要假定放大模糊图会创造细节。</td></tr>
+<tr><td>训练非常慢</td><td>确认累积是否为 2/4、是否使用 1024、出图是否过多、是否在慢速介质读写，以及显卡温度与功耗。</td><td>降低学习率通常不改善每步速度。</td></tr>
+<tr><td>训练中显存不足</td><td>关闭占用 GPU 的打标/生成程序；用 512、rank 16、累积 1 复测，查看具体报错阶段。</td><td>不要用减少总步数或增大累积来解决单步峰值。</td></tr>
+<tr><td>加载或验证出图时显存不足</td><td>保留日志，定位模型加载或固定 768×1024 出图阶段；可能需要另行调整环境或底层配置。</td><td>当前页面没有 low_vram 或验证尺寸开关，不能在这里直接解决所有显存问题。</td></tr>
+</tbody></table></div>
+<p>每次只改一个主要因素，用新的任务名记录，例如 <code>v11_r16_lr1e4_1500</code> 与 <code>v11_r16_lr5e5_1500</code>。最终在一致的底模、提示词、种子、采样器和 LoRA 强度下对比，分别评价相似度、服装、构图自由度、伪影，别只看一张最好看的图。</p>
+</section>
+<section id="fixed">
+<h2>页面没有显示，但程序已经固定的选项</h2>
+<div class="scroll"><table><thead><tr><th>固定配置</th><th>当前值与含义</th></tr></thead><tbody>
+<tr><td>批量 / 设备</td><td><code>batch_size=1</code>、<code>cuda:0</code>；本页建议以单张 GPU 为前提。</td></tr>
+<tr><td>优化器 / 精度</td><td><code>adamw8bit</code>、训练 <code>bf16</code>、普通权重保存 <code>float16</code>。</td></tr>
+<tr><td>梯度检查点</td><td><code>gradient_checkpointing=true</code>；通过重算部分中间结果节约激活显存，需付出计算开销。它不是用来续训的存档断点。</td></tr>
+<tr><td>缓存</td><td>缓存图像 latent 和文本 embedding；首次预处理增加时间与磁盘占用，后续训练可减少重复计算。</td></tr>
+<tr><td>文本编码器</td><td><code>train_text_encoder=false</code>，不训练文本编码器。</td></tr>
+<tr><td>量化 / 低显存模式</td><td><code>quantize=true</code>，但 <code>low_vram=false</code>；没有显式设置文本编码器量化选项。不要把打标使用的 NF4 当成训练底模的量化配置。</td></tr>
+<tr><td>标注</td><td><code>caption_dropout_rate=0.05</code>，配置为约 5% 概率省略标注条件；<code>shuffle_tokens=false</code>。缓存和训练器版本可能影响具体处理。</td></tr>
+<tr><td>底模与训练适配器</td><td>Z-Image-Turbo ＋ <code>zimage_turbo_training_adapter_v2.safetensors</code>；架构标记在本项目为 <code>zimage</code>，依赖兼容的训练器版本。</td></tr>
+</tbody></table></div>
+<p>v2 训练适配器用于配合 Turbo 底模训练，不是自动防止过拟合的开关，也不是保证结果与底模全部能力不受影响的保险。它不能修复错误数据或不合理参数。推理时按对应训练器的适配器用法加载产出的 LoRA，不要把训练适配器误当成需要叠加的角色 LoRA。参见 <a href="https://ostris.com/docs/ai-toolkit/models/zimage-turbo">Ostris 官方模型说明</a>。</p>
+</section>
+<section id="operations">
+<span class="tag">选片与审查</span>
+<h2>原片保护、批量删除与实时体检</h2>
+<p class="note"><b>数据保护规则：</b>外部拍摄源目录永久只读；数据集内“待截图”和 originals 原片目录只允许追加导入，已有文件不删除、不覆盖、不旋转修改。报告、标注、缓存和成品另存。选源目录时请选照片目录，不要选择包含工作区的上层目录。</p>
+<h3>从多个文件夹追加图片</h3>
+<p>选择源文件夹 A，点击“开始体检”，模型在 CPU 上独立执行，结果逐张出现。可边看边勾选，复制只处理点击时已经选中的图片；新到达结果不会加入正在复制的那一批。之后换源文件夹 B，再次体检并追加到同一数据集即可。重复内容按文件哈希跳过，原图格式保留；同名但不同内容会获得不同编号。</p>
+<p>体检不进入 GPU 队列，默认同时一个；运行中显示进度并提供“停止体检”。停止后已完成的结果保留，刷新页面可接回当前会话；如果后台服务已退出，界面把上次运行标为中断。新结果追加时保留勾选、滚动位置和已打开的大图。选择旧报告后将展示旧报告，可重新运行新体检。CPU、内存和磁盘仍可能与训练争用资源。</p>
+<p>“排除选中”只从该体检报告的展示及选择中排除，不删除源照片或“待截图”原片，也不会自动删除过去已经制作的成品；成品请到截图或打标页删除。报告与排除记录保存于数据集内。</p>
+<h3>增量截图与补做</h3>
+<p>普通截图保留已有成功记录和成品，只处理新图或此前尚未成功处理的原片。已有手动裁剪不会自动覆盖。用户主动删除的成品保持删除状态；已有记录但文件缺失时，会提示检查。点击“补做本组缺失成品”才会重新生成缺失项，包括先前主动删除的项；本组仍存在的成品保持原样。新生成内容需要重新打标、审查。旧报告未记录前缀时，先填入原来的子目录前缀组。</p>
+<h3>批量物理删除</h3>
+<p>截图、打标和整批文本审查中的黄色“选择成品”用于删除选择；确认框仍用于人工审查确认，两者独立。“选择当前显示图片”遵守当前筛选和脸部收起状态，已选数量在工具栏显示。</p>
+<ul>
+<li><b>删除选中成品及标注：</b>只删除选中的全身图或脸部图，以及对应的 txt、vlm.json、原始模型输出、确认和审查记录、已知的成品备份；同组其他图片保留。</li>
+<li><b>删除对应原片的全套成品：</b>同时选择同编号的全身及脸部派生图，确认预览数量后再删除。</li>
+</ul>
+<p>删除是物理删除，没有新增回收目录；“待截图”用于重新制作，不能恢复人工修改的标注。存在同名不同扩展名、关联记录损坏或链接时会拒绝有歧义的删除。删除中断后，下次打开数据集会尝试继续未完成操作；不要在中断期间手动编辑相关文件。程序只清理能够准确归属的已知关联文件，不按模糊文件名前缀删除陌生文件。</p>
+<p>执行中的训练、裁图、打标等 GPU 队列任务会阻止成品删除和冲突编辑。历史训练快照与断点保留，删除预览会列出关联任务；已经启动的训练不会因删除当前图片而改变输入。要从训练中排除图片，请停止训练、删除成品后建立新任务。历史快照和旧模型不会被单张图片删除按钮破坏。</p>
+<h3>左右描述与人工复核</h3>
+<p>新提示词要求身体侧别指人物自身，画面位置明确写“画面左侧／右侧”；能辨认时保留侧别，不能辨认时保留动作和对象，用“一只手”等描述。中英文语义一致，姿态允许简短分句。未加入腿部专项约束；没有测试过本次提示词在真实模型上的识别提升，也不自动改写已有标注。打标页可筛选含左右词的结果，配图人工核对后编辑或重打。AI 文本审查不能替代看图。</p>
+<h3>任务防休眠</h3>
+<p>Windows 执行任务时立即请求系统防休眠，并每 10 分钟检查；全部任务结束后解除。允许显示器熄屏。浏览器关闭不影响后台请求；每个实际计算子进程另有监护进程，跟随任务结束释放。页面顶部显示请求状态，系统策略可能使请求失败。手动睡眠、合盖策略和断电仍可能中断任务；macOS/Linux 不启用此 Windows 功能。</p>
+</section>
+<section id="limits">
+<h2>适用范围与核对依据</h2>
+<p>本页针对本项目当前代码生成的配置。推荐区间是实验起点，实际效果与耗时取决于数据、模型和设备。没有一个参数组合能保证所有人物、服装和数据量都得到最佳结果。</p>
+<ul>
+<li><a href="https://github.com/ostris/ai-toolkit/blob/8436c407f655d22c7ef3a4007524a0ce5e46277e/toolkit/config_modules.py">AI Toolkit 参考版本：配置定义与多分辨率展开</a></li>
+<li><a href="https://github.com/ostris/ai-toolkit/blob/8436c407f655d22c7ef3a4007524a0ce5e46277e/jobs/process/BaseSDTrainProcess.py">AI Toolkit 参考版本：训练步、累积与验证种子</a></li>
+<li><a href="https://huggingface.co/docs/peft/main/en/conceptual_guides/lora">Hugging Face：LoRA 原理与 rank</a></li>
+<li><a href="https://ostris.com/docs/ai-toolkit/models/zimage-turbo">Ostris：Z-Image Turbo 训练说明</a></li>
+</ul>
+<p>外部资料可能随版本改变；其中的新架构名或低显存配置不代表已经写入本项目。离线时仍可阅读本页全部说明，只有打开这些来源链接才需要联网。</p>
+</section>
+</div>
+<section id="machine-runtime"><h2>工作区记忆与 Python 环境</h2>
+<p>首次成功打开工作区后，下次启动自动恢复。地址保存在本机用户配置中（Windows：%LOCALAPPDATA%/LoraTrainer/），不写进程序、模型或数据集。换设备首次重新选择；外置盘未连接时只提示，不创建空目录，不自动执行任务。</p>
+<p>自动体检仍使用 CPU。计算任务优先使用资源内 Python，缺少解释器或所需依赖时，继续检查 GUI 所用 Python 与 Windows 已安装环境。日志中 <code>=== Python: ...</code> 显示实际解释器。可用 <code>ZLORA_COMPUTE_PYTHON</code> 指定完整路径；显式指定无效时直接报错。轻量依赖不能代替人脸检测或 GPU 依赖，完整准备方法见项目 README。</p>
+<p>支持运行中切换工作集并继续排队，每个任务始终绑定创建时所属工作集。视觉打标提示词可在打标页点击“设置打标提示词”弹窗编辑：默认组只读，点“新增副本”创建多组；选组后“保存并使用”，也支持 JSON 导入/导出。组配置在当前 dataset/.project/caption_prompts.json，随数据集移动；任务入队时固定提示词全文。默认文本位于 app/configs/caption_prompts.default.json。升级前先结束任务，保留自己的计算环境和工作区。</p>
+</section>
+</main>
+<p style="max-width:1180px;margin:auto;padding:20px"><a id="evaluation-guide-link" href="evaluation-guide.html">新增：训练结果比较、完整相似度矩阵与 MUSIQ / CLIP-IQA 评分说明</a></p><script>if(location.protocol!=='file:')document.getElementById('evaluation-guide-link').href='/help/evaluation';</script>
+<footer>LoRA Trainer · 建议保留固定的一组对比提示词与各次参数记录，让每一轮训练都能回答一个具体问题。</footer>
+</body></html>

@@ -1,0 +1,4 @@
+# Manual image recropping and thumbnail generation.
+Pillow>=9.1
+# YAML generation for training configurations.
+PyYAML>=6.0

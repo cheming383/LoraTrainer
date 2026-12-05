@@ -1,0 +1,32 @@
+<div class="qc-filter-panel">
+<div class="row">
+<label>选片分组<select id="qc_visibility" onchange="renderGallery()"><option value="visible">待选</option><option value="hidden">隐藏</option><option value="all">全部</option></select></label>
+<label>相似度 ≥<input id="qc_sim_min" type="number" min="-1" max="1" step="0.01" placeholder="不限"></label>
+<label>相似度 ≤<input id="qc_sim_max" type="number" min="-1" max="1" step="0.01" placeholder="不限"></label>
+<label>清晰度 ≥<input id="qc_blur_min" type="number" min="0" step="1" placeholder="不限"></label>
+<label>清晰度 ≤<input id="qc_blur_max" type="number" min="0" step="1" placeholder="不限"></label>
+</div>
+<div class="row">
+<label>短边 ≥ px<input id="qc_short_min" type="number" min="0" step="1" placeholder="不限"></label>
+<label>短边 ≤ px<input id="qc_short_max" type="number" min="0" step="1" placeholder="不限"></label>
+<label>长边 ≥ px<input id="qc_long_min" type="number" min="0" step="1" placeholder="不限"></label>
+<label>长边 ≤ px<input id="qc_long_max" type="number" min="0" step="1" placeholder="不限"></label>
+<button class="ghost" onclick="qcApplyFilters()">应用筛选</button>
+<button class="ghost" onclick="qcClearFilters()">清空筛选</button>
+</div>
+<p class="muted">上下限包含等于，各项同时满足。短边/长边取原图尺寸；启用某项时缺少该指标的图片不显示。无参考脸时相似度不可用。清晰度沿用报告值，人物脸部与通用整图的分数不同。</p>
+<div class="row">
+<button class="ghost" onclick="qcSetVisibility('selected',true)">隐藏选中</button>
+<button class="ghost" onclick="qcSetVisibility('unselected',true)">隐藏未选中</button>
+<button class="ghost" onclick="qcSetVisibility('filtered',true)">隐藏当前筛选结果</button>
+<button class="ghost" onclick="qcSetVisibility('selected',false)">恢复选中</button>
+<button class="ghost" onclick="qcSetVisibility('filtered',false)">恢复当前筛选结果</button>
+<span id="qc_filter_status" class="muted" role="status"></span>
+</div>
+</div>
+<style>
+.qc-filter-panel{margin:12px 0;padding:12px;border:1px solid #718078;border-radius:8px}
+.qc-filter-panel label{display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px}
+.qc-filter-panel input{width:100%;box-sizing:border-box}
+.qc-filter-panel select{min-width:120px}
+</style>

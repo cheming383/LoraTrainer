@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windows 更新与 Z-Image Base 训练准备 · LoRA Trainer V2</title>
+<style>
+:root{color-scheme:light;font:16px/1.8 system-ui,"Segoe UI","Microsoft YaHei",sans-serif;color:#26332f;background:#f4f6f2}*{box-sizing:border-box}body{max-width:1050px;margin:auto;padding:32px 22px}h1{font-size:32px;line-height:1.4}h2{font-size:23px;margin-top:0}h3{font-size:18px}section{background:white;border:1px solid #dce4df;border-radius:12px;padding:24px;margin:20px 0}a{color:#276a53}pre{background:#f0f4f1;padding:16px;border-radius:6px;overflow:auto;line-height:1.6;font-size:13px}code{overflow-wrap:anywhere}.note{border-left:4px solid #276a53;padding:12px 16px;background:#edf5ef}.attention{border-left:4px solid #b47d28;padding:12px 16px;background:#fff5e5}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #dce4df;padding:10px}.scroll{overflow:auto}nav a{display:inline-block;margin:4px 16px 4px 0}.muted{color:#65756c;font-size:14px}li{margin:8px 0}@media(max-width:600px){body{padding:18px 12px}section{padding:18px}h1{font-size:26px}}
+</style></head><body>
+<header><h1>Windows 上准备 Z-Image Base</h1><p>Base 属于实验训练后端。首次使用时，请用一个小工作集验证模型加载、训练、保存与预览。</p></header>
+<section id="update"><h2>安装应用</h2><p>进入 V2 目录。完整解压后，在 Windows x64 电脑上双击 <code>app\启动lora训练台.bat</code>。模型计算环境另行准备。已有安装升级前先结束任务并关闭训练台；保留自己的资源、工作区和计算解释器。</p></section>
+<section id="model"><h2>② Base 需要加哪个模型，放在哪里</h2>
+<p>新增官方 <a href="https://huggingface.co/Tongyi-MAI/Z-Image/tree/main">Tongyi-MAI/Z-Image</a> 的<b>完整 Diffusers 模型目录</b>。这是 Base；不要下载成 Z-Image-Turbo，也不要只放一个 ComfyUI 单文件、GGUF 或推理用 FP8 文件。当前训练后端按下面的目录加载，并在运行时量化。</p>
+<pre>V2 目录/
+├─ app/
+├─ workspace/
+└─ resources/
+   ├─ runtime/                    原计算环境保留
+   ├─ ai-toolkit/                 原训练引擎先保留
+   └─ models/
+      ├─ Z-Image-Turbo/           原 Turbo 保留
+      ├─ adapter/                 原 Turbo 训练适配器保留
+      └─ Z-Image/                新增 Base；model_index.json 直接在此
+         ├─ model_index.json
+         ├─ scheduler/           scheduler_config.json
+         ├─ tokenizer/           tokenizer 及全部配置
+         ├─ transformer/         config.json、权重索引、全部权重分片
+         ├─ text_encoder/        config.json、权重索引、全部权重分片
+         └─ vae/                 config.json、VAE 权重</pre>
+<p>模型文件合计约 <b>20.5GB</b>：<a href="https://huggingface.co/Tongyi-MAI/Z-Image/tree/main/transformer">transformer</a> 约 12.3GB，含 2 个分片；<a href="https://huggingface.co/Tongyi-MAI/Z-Image/tree/main/text_encoder">text_encoder</a> 约 8.05GB，含 3 个分片；另有 VAE 和配置。以后仓库文件可能变化，应以相应权重索引列出的全部分片为准，不只数文件个数。</p>
+<ul>
+<li>Base <b>不需要新增 Turbo 训练适配器</b>。程序选择 Base 后会省略 assistant_lora_path，参见 <a href="https://ostris.com/docs/ai-toolkit/models/zimage">AI Toolkit Base 说明</a>。</li>
+<li>模型内的 Qwen3-4B <b>文本编码器不是 Qwen3-VL 打标模型</b>。已有 Qwen3-VL-4B 文件夹不能拿来替代 text_encoder；只训练已标好的数据，不必为了 Base 再下载 VLM。</li>
+<li>不需要另下载 Base 专用 VAE 或编码器：下载上述完整仓库就包含本加载方式所需组件。保留完整 Base 目录，不手工混用 Turbo 配置或建立跨目录链接。</li>
+<li>权重约 20.5GB 是磁盘文件量，不等于显存占用。还需为训练快照、latent 缓存、检查点及优化器状态留空间，不能只剩刚好容纳模型的空间。</li>
+</ul>
+<h3>在联网 Windows 电脑下载，再用 U 盘带过去</h3>
+<p>从V2 目录执行；建议联网电脑用 Python 3.11。下载工具单独放在 单独的下载环境目录，不升级原训练环境：</p>
+<pre>python -m venv .hf-download-env
+.hf-download-env\Scripts\python.exe -m pip install --upgrade huggingface_hub
+.hf-download-env\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Tongyi-MAI/Z-Image', local_dir=r'resources\models\Z-Image')"</pre>
+<p>下载工具依据 <a href="https://huggingface.co/docs/huggingface_hub/guides/download">Hugging Face 下载文档</a>。网络中断时可用相同命令继续下载；应等它成功结束后再复制。复制的是实际模型文件，不是 Git LFS 的小型指针或尚未下载完的文件。</p>
+<p>只把完整 <code>Z-Image</code> 文件夹带到服务器的 <code>resources\models\Z-Image</code>；下载工具环境不用带，也不用再复制已有 Turbo 模型。<b>U 盘需支持大于 4GB 的单文件，例如 exFAT 或 NTFS。</b>本次 transformer 最大分片约 9.97GB，FAT32 无法存放；先确认介质格式，不要为此直接格式化有资料的盘。</p>
+</section>
+
+<section id="environment"><h2>③ 放好文件后，还需要检查什么</h2>
+<p class="note"><b>如果现有计算环境与 Base 兼容：新增完整 Base 模型 → 页面选择 Z-Image Base → 短训练验证，即可尝试。</b>不用先重装全部环境。现有 Turbo 能训练是有用的基础，但不能据此保证 Base、当前引擎版本及其量化/预览流程全部兼容。</p>
+<div class="scroll"><table><thead><tr><th>部分</th><th>需要满足</th></tr></thead><tbody>
+<tr><td>驱动 / PyTorch</td><td>NVIDIA 驱动正常、计算 Python 安装 CUDA 版 PyTorch、torch.cuda.is_available() 为 True。GUI 能打开不代表计算环境满足。</td></tr>
+<tr><td>AI Toolkit</td><td>完整引擎及其子模块/依赖，支持所选 Base 与当前训练包装器。仅复制 run.py 不够；请使用与 Base 后端兼容的引擎版本。</td></tr>
+<tr><td>Diffusers / Transformers</td><td>支持 ZImagePipeline、ZImageTransformer2DModel、Qwen3 文本编码器及相应采样流程；只确认包存在仍不够。</td></tr>
+<tr><td>量化 / 优化器 / 训练依赖</td><td>满足选定 AI Toolkit 版本的要求，包括实际使用的量化实现、adamw8bit 优化器、Accelerate 等。训练底模量化不是 VLM 的 NF4 选项。</td></tr>
+<tr><td>系统内存 / 存储</td><td>量化加载与卸载也使用系统内存；留足可用内存、分页文件和本地 SSD 空间。当前没有实测最低内存或显存占用承诺。</td></tr>
+</tbody></table></div>
+<h3>用实际计算 Python 检查，不要误用只负责界面的 Python</h3>
+<p>下面从V2 目录执行，假设计算环境确实是 resources/runtime/python.exe；若使用 ZLORA_COMPUTE_PYTHON 或其他位置，替换成那个解释器的完整路径。</p>
+<pre>resources\runtime\python.exe -B -c "import torch,diffusers,transformers,accelerate; from diffusers import ZImagePipeline,ZImageTransformer2DModel; print('torch:',torch.__version__); print('torch CUDA:',torch.version.cuda); print('CUDA available:',torch.cuda.is_available()); print('diffusers:',diffusers.__version__); print('transformers:',transformers.__version__); print('accelerate:',accelerate.__version__)"
+resources\runtime\python.exe -m pip check</pre>
+<p>第一条不加载 Base 权重，但会导入计算库。若报缺模块、ZImage 类无法导入，或 CUDA available 为 False，先处理环境；pip check 发现冲突也应先核对。<b>两条都通过仍不代表已通过真实训练</b>，还需完成下一节的缓存、训练、保存和预览检查。</p>
+<p>V2 Base 当前生成配置：<code>arch=zimage</code>，<code>quantize=true</code>、<code>quantize_te=true</code>、<code>low_vram=true</code>、<code>timestep_type=weighted</code>；不加载 Turbo 训练适配器。具体量化实现/缺省格式取决于匹配的 AI Toolkit。验证图配置为 30 步、guidance_scale=4、768×1024；同名 CFG 在不同推理实现中可能有换算，以实际配置和后端为准。</p>
+<p>资源检查“完整”目前检查文件结构、权重与分片是否存在；不检查 GPU 能力、不证明包版本相容，也不保证这些文件内容未损坏。</p>
+</section>
+
+<section id="trial"><h2>④ 首次短训练</h2>
+<ol>
+<li>打开 V2，选择已审查且写好同名 txt 的小型测试工作集。确认分组、触发词、repeat、留出用途正确；不要用旧 Turbo 检查点继续训练 Base。</li>
+<li>训练后端明确选 <b>Z-Image Base</b>。资源检查缺项时补齐；点击“预览真实配置”，核对模型路径指向 Z-Image，并且没有 assistant_lora_path。</li>
+<li>先用 <b>100 步、保存间隔 50、rank 16、梯度累积 1、分辨率 512、学习率 5e-5</b>，只留 1 条验证提示词，以新任务名试运行。这是环境检查参数，不是训练质量最优方案；没有改动程序默认值。</li>
+<li>关闭本机其他占用 GPU 的打标、Ollama 或 ComfyUI 模型任务，避免同时争抢显存。检查模型加载、latent/文本缓存、实际训练、保存权重和生成验证图是否均能完成。</li>
+<li>即使训练分辨率选 512，<b>当前训练中的验证图仍为 768×1024、Base 30 步</b>。验证阶段也可能显存不足；降低训练分辨率并不会自动降低验证尺寸。Base 预览也会比 Turbo 少步预览更费时。</li>
+<li>短测通过，再分别试 768、1024 和希望使用的 rank/累积；每次换新任务名，逐项扩大。需要续训时另测配套断点，不把“有一个 LoRA 文件”当成可安全恢复全部状态。</li>
+</ol>
+<p class="attention">当前 Base 是实验入口。请在目标设备验证显存和断点恢复。先保留原 Turbo 工作能力，Base 短测失败不需要移动或删除原模型。</p>
+<p>任务日志在相应工作集的 <code>.project\logs\gui_任务编号.log</code>。训练产物在该工作集 <code>training\任务名\</code>，不会写回模型目录。若缺资源或计算依赖，轻量审查仍然可以使用。</p>
+</section>
+
+<section id="offline"><h2>⑤ 如果旧环境不兼容，离线服务器怎么补</h2>
+<p><b>不要直接在仍可训练 Turbo 的环境里照搬“pip install -U 全部包”或 git pull。</b>本次 app 更新不要求升级资源；只有 Base 检查/短测暴露不兼容时，才准备匹配组合。</p>
+<ol>
+<li>先记录目标计算 Python 版本/位数、已安装 PyTorch/CUDA、AI Toolkit 版本及具体错误。需要匹配的是离线 Windows 机器，请准备与目标 Windows 设备兼容的依赖。</li>
+<li>在可联网的 Windows 机器上，按选定 AI Toolkit 的依赖说明准备环境、源码及子模块，并验证其与本项目包装器兼容。CUDA PyTorch、量化库等应使用匹配的 Windows / Python wheel；源码/VCS 依赖也要预先准备，不能期待离线 pip 去 GitHub 拉取。</li>
+<li>把已验证组合所需的 wheel、对应的离线版本清单和必要引擎源码通过 U 盘带到服务器，再用实际计算 Python 安装。离线清单应引用本地可用包，不保留仍需联网解析的 Git URL。</li>
+<li>如需隔离 Python，可把另一个计算环境放在 resources 内，并通过 ZLORA_COMPUTE_PYTHON 指定。这个变量<b>只更换 Python，不更换 AI Toolkit 路径</b>；同一资源根当前仍使用 resources/ai-toolkit。若引擎本身也要升级，应先验证兼容并安排切换，不假设新 Python 自动带来新引擎。</li>
+<li>复制普通 venv 目录不保证可搬机；它可能引用原电脑路径。应在目标机正确重建或使用经过该机验证的可移动环境。验证通过后保留实际版本记录。</li>
+</ol>
+<p>仅当已经准备好了匹配的本地 wheel 和离线清单时，离线安装命令的形式是：</p>
+<pre>"计算Python完整路径" -m pip install --no-index --find-links="U:\base-wheels" -r "U:\base-wheels\requirements-offline.txt"</pre>
+<p>这里的 U 盘路径和清单是需要事先准备的材料，<b>本仓库没有附带一套已通过 Base GPU 验收的离线环境包</b>。在未掌握服务器版本前，不能给出可保证兼容的“一条升级命令”。原环境若已兼容，则本节全部可以省略。</p>
+</section>
+
+<section id="errors"><h2>常见问题速查</h2>
+<div class="scroll"><table><thead><tr><th>现象</th><th>优先检查</th></tr></thead><tbody>
+<tr><td>更新后提示 py 找不到</td><td>确认启动的是 app/启动lora训练台.bat，确认 app/py/python.exe、标准库、DLL 和 Lib 文件夹均已解压。页眉应显示 V2-20261121。</td></tr>
+<tr><td>Base 资源缺失</td><td>实际 ZLORA_RESOURCES、Z-Image 目录名、是否多套一层目录、model_index.json 与全部分片是否齐全。</td></tr>
+<tr><td>U 盘复制大文件失败</td><td>介质是否 FAT32、剩余空间是否足够。不要靠改后缀解决单文件限制。</td></tr>
+<tr><td>资源检查通过，训练仍报导入/接口错误</td><td>实际计算解释器、AI Toolkit、Diffusers/Transformers 与量化依赖；资源结构检查不是版本兼容验收。</td></tr>
+<tr><td>缓存、训练或验证图 OOM</td><td>明确发生阶段；其他 GPU 任务、训练分辨率、rank、系统内存和缓存/卸载行为。验证尺寸目前独立于训练分辨率。</td></tr>
+<tr><td>只想使用训练后的 Base LoRA 推理</td><td>ComfyUI 需要它能加载的 Base 主模型、对应文本编码器和 VAE；训练用 Diffusers 文件夹不等于直接替换一个 ComfyUI UNET。比较还要配置准确 LoRA 搜索路径。不要默认 Turbo LoRA 与 Base 完全通用。</td></tr>
+</tbody></table></div>
+</section>
+<footer class="muted">本页可直接双击离线打开；随 app 一起更新。程序运行后，也可从“训练说明”进入“Windows 更新与 Base 准备”。本页只说明操作与当前边界，不代表目标 GPU 已验收。</footer>
+</body></html>
