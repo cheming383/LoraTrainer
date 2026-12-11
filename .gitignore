@@ -517,3 +517,17 @@
 !/V2/app/workflows/test_zimage_api.json
 !/V2/app/准备空目录.bat
 !/V2/app/启动lora训练台.bat
+
+# Reviewed sample files (video and dataset ZIP are Release assets).
+!/examples/
+!/examples/hero/
+!/examples/hero/README.md
+!/examples/hero/generation-parameters.json
+!/examples/hero/comfyui-workflow.json
+!/examples/hero/images/
+!/examples/hero/images/01-training-input.jpg
+!/examples/hero/images/02-boardwalk-result.jpg
+!/examples/hero/images/03-street-validation.jpg
+!/examples/hero/images/04-seated-result.jpg
+!/examples/hero/images/05-window-result.jpg
+/release-assets/

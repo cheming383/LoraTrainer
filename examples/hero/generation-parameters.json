@@ -1,0 +1,72 @@
+[
+  {
+    "file": "images/02-boardwalk-result.jpg",
+    "size": [
+      640,
+      960
+    ],
+    "checkpoint": "1500步最终权重",
+    "seed": 191,
+    "lora_strength": 1.0,
+    "model": "Z-Image Turbo GGUF Q4_K_M",
+    "steps": 8,
+    "cfg": 1,
+    "sampler": "res_multistep",
+    "scheduler": "simple",
+    "prompt": "silkora，海边木栈道上侧身站立，回头看镜头，全身从头顶到脚完整入镜，远处是蓝灰色的海与礁石，阴天柔光，平视摄影",
+    "generation": "ComfyUI",
+    "name": "木栈道回望"
+  },
+  {
+    "file": "images/03-street-validation.jpg",
+    "size": [
+      768,
+      1024
+    ],
+    "checkpoint": "1500步验证图",
+    "seed": 42,
+    "model": "Z-Image Turbo",
+    "generation": "训练台验证图",
+    "lora_strength": 1.0,
+    "steps": 8,
+    "cfg": 1,
+    "prompt": "silkora，雨后的城市街道，全身照，路面有自然反光，站在街边看向镜头",
+    "name": "雨后街道验证图"
+  },
+  {
+    "file": "images/04-seated-result.jpg",
+    "size": [
+      640,
+      960
+    ],
+    "checkpoint": "1500步最终权重",
+    "seed": 97,
+    "lora_strength": 1.0,
+    "model": "Z-Image Turbo GGUF Q4_K_M",
+    "steps": 8,
+    "cfg": 1,
+    "sampler": "res_multistep",
+    "scheduler": "simple",
+    "prompt": "silkora，山间植物园，侧坐在长椅上，从头顶到脚完整入镜，转头看向镜头，前景有木栏和枝叶，阴天自然光，写实人像摄影",
+    "generation": "ComfyUI",
+    "name": "山间坐姿"
+  },
+  {
+    "file": "images/05-window-result.jpg",
+    "size": [
+      640,
+      960
+    ],
+    "checkpoint": "1500步最终权重",
+    "seed": 57,
+    "lora_strength": 1.0,
+    "model": "Z-Image Turbo GGUF Q4_K_M",
+    "steps": 8,
+    "cfg": 1,
+    "sampler": "res_multistep",
+    "scheduler": "simple",
+    "prompt": "silkora，晴天书房窗边，双手搭在窗台，抬眼看向镜头，腰部以上的半身构图，柔和窗光，真实人像摄影",
+    "generation": "ComfyUI",
+    "name": "晴窗半身"
+  }
+]

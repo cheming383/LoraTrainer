@@ -41,6 +41,14 @@ LoRA Trainer 是在本机浏览器中操作的 Windows 图像 LoRA 训练工具�
 | Base 训练（V2，实验） | 将完整 [Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image) 放入 `resources/models/Z-Image/`，在训练页选 Base，再用小工作集验证训练、预览和保存。详见下方 Base 指南。 |
 | 翻译、生成和评分 | 翻译使用用户指定的 Ollama，重新生成比较图使用用户指定的 ComfyUI。直接比较已有验证图可用 V2 的训练样图矩阵。人脸与画质评分所需模型、下载与校验步骤见各版本评估指南。 |
 
+## 实操样例
+
+[女主前期](examples/hero/README.md)演示如何筛选混合候选图，训练角色与整套服装，最后用触发词在新场景出图。样例页包含输入与结果对比、实际出图参数和 ComfyUI 工作流。完整的跟做素材和视频作为 Releases 附件下载，文件名分别是 `hero-sample-input.zip` 和 `hero-lora-tutorial.mp4`。
+
+| 训练输入 | 加载 LoRA 后的出图 |
+| --- | --- |
+| <img src="examples/hero/images/01-training-input.jpg" alt="竹林站姿训练输入" width="240"> | <img src="examples/hero/images/02-boardwalk-result.jpg" alt="海边木栈道回望" width="240"> |
+
 ## 使用手册
 
 | 主题 | V1 | V2 |
